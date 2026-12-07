@@ -80,7 +80,8 @@ $destinationParent = Split-Path -Parent $destinationPath
 New-Item -ItemType Directory -Path $destinationParent -Force | Out-Null
 $stagingPath = Join-Path $destinationParent ("PowerShell.staging." + [Guid]::NewGuid().ToString('N'))
 try {
-    Expand-Archive -LiteralPath $archivePath -DestinationPath $stagingPath -Force
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($archivePath, $stagingPath)
     $stagedExecutable = Join-Path $stagingPath 'pwsh.exe'
     if (-not (Test-Path -LiteralPath $stagedExecutable)) {
         throw "The PowerShell archive did not contain pwsh.exe."

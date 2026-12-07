@@ -194,9 +194,9 @@ public sealed class SshFileTransferTests
             }
 
             if (cancelled)
-                Assert.ThrowsAsync<OperationCanceledException>(() => SshNetFileTransferSession.SaveDownloadAsync(path, DownloadAsync, cancellation.Token));
+                await Assert.ThrowsAsync<OperationCanceledException>(() => SshNetFileTransferSession.SaveDownloadAsync(path, DownloadAsync, cancellation.Token));
             else
-                Assert.ThrowsAsync<IOException>(() => SshNetFileTransferSession.SaveDownloadAsync(path, DownloadAsync, cancellation.Token));
+                await Assert.ThrowsAsync<IOException>(() => SshNetFileTransferSession.SaveDownloadAsync(path, DownloadAsync, cancellation.Token));
             Assert.That(Directory.GetFiles(directory), Has.Length.EqualTo(existing ? 1 : 0));
             if (existing)
                 Assert.That(await File.ReadAllTextAsync(path), Is.EqualTo("original"));

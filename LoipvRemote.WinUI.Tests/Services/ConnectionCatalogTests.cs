@@ -30,7 +30,7 @@ public sealed class ConnectionCatalogTests
             var originalTree = catalog.Tree;
             var originalSettings = catalog.Settings;
 
-            Assert.ThrowsAsync<System.Xml.XmlException>(async () => await catalog.ChangeStoreAsync(
+            await Assert.ThrowsAsync<System.Xml.XmlException>(async () => await catalog.ChangeStoreAsync(
                 new(ConnectionDefinitionStoreKind.Xml, targetFile), migrateCurrentTree: false));
 
             var persisted = await new ConnectionStoreSettingsRepository(new ReversibleSecretStore(), settingsFile).LoadAsync();
@@ -87,9 +87,9 @@ public sealed class ConnectionCatalogTests
             await File.WriteAllTextAsync(sourceFile, "<connections><broken>");
             var catalog = CreateCatalog(Path.Combine(directory, "settings.json"), sourceFile);
 
-            Assert.ThrowsAsync<System.Xml.XmlException>(async () => await catalog.LoadAsync());
+            await Assert.ThrowsAsync<System.Xml.XmlException>(async () => await catalog.LoadAsync());
             Assert.That(catalog.IsLoaded, Is.False);
-            Assert.ThrowsAsync<InvalidOperationException>(async () => await catalog.SaveAsync(ConnectionTreeDefinition.Empty));
+            await Assert.ThrowsAsync<InvalidOperationException>(async () => await catalog.SaveAsync(ConnectionTreeDefinition.Empty));
             Assert.That(await File.ReadAllTextAsync(sourceFile), Is.EqualTo("<connections><broken>"));
         }
         finally

@@ -24,7 +24,7 @@ public sealed class RemoteSessionWorkspaceTests
         var workspace = new RemoteSessionWorkspace(new TestFactory(original, monitor));
         var tab = workspace.Open(CreateConnection(ProtocolKind.Ssh2));
         await workspace.ConnectAsync(tab, new TestSurface([]));
-        Assert.ThrowsAsync<IOException>(() => workspace.CloseAsync(tab));
+        await Assert.ThrowsAsync<IOException>(() => workspace.CloseAsync(tab));
         Assert.Multiple(() =>
         {
             Assert.That(original.CloseCalled && original.DisposeAsyncCalled, Is.True);
@@ -104,7 +104,7 @@ public sealed class RemoteSessionWorkspaceTests
         tab.BeginReconnect(cancellation);
         await workspace.CloseAsync(tab);
         Assert.That(token.IsCancellationRequested, Is.True);
-        Assert.CatchAsync<OperationCanceledException>(() => workspace.PrepareReconnectAsync(tab, token));
+        await Assert.CatchAsync<OperationCanceledException>(() => workspace.PrepareReconnectAsync(tab, token));
         Assert.That(tab.State, Is.EqualTo(RemoteSessionTabState.Closed));
         tab.EndReconnect();
     }
@@ -198,14 +198,14 @@ public sealed class RemoteSessionWorkspaceTests
     }
 
     [Test]
-    public void ConnectAsyncDisposesFaultedSessionAndLeavesTabRetryable()
+    public async Task ConnectAsyncDisposesFaultedSessionAndLeavesTabRetryable()
     {
         var events = new List<string>();
         var session = new EmbeddedTestSession(events) { ConnectResult = false };
         var workspace = new RemoteSessionWorkspace(new TestFactory(session));
         RemoteSessionTab tab = workspace.Open(CreateConnection(ProtocolKind.Rdp));
 
-        Assert.ThrowsAsync<InvalidOperationException>(async () => await workspace.ConnectAsync(tab, new TestSurface(events)));
+        await Assert.ThrowsAsync<InvalidOperationException>(async () => await workspace.ConnectAsync(tab, new TestSurface(events)));
 
         Assert.That(events, Is.EqualTo(["EnsureHost", "Visible", "Attach", "Initialize", "Attach", "Connect", "Close", "DisposeAsync"]));
         Assert.That(tab.State, Is.EqualTo(RemoteSessionTabState.Faulted));
@@ -251,7 +251,7 @@ public sealed class RemoteSessionWorkspaceTests
         await workspace.ConnectAsync(failingTab, surface);
         await workspace.ConnectAsync(healthyTab, surface);
 
-        Assert.ThrowsAsync<AggregateException>(async () => await workspace.CloseAllAsync());
+        await Assert.ThrowsAsync<AggregateException>(async () => await workspace.CloseAllAsync());
 
         Assert.Multiple(() =>
         {

@@ -27,10 +27,10 @@ public sealed class SshReconnectRetryTests
     }
 
     [Test]
-    public void PersistentNetworkFailureStopsAfterThreeAttempts()
+    public async Task PersistentNetworkFailureStopsAfterThreeAttempts()
     {
         var calls = 0;
-        Assert.ThrowsAsync<TimeoutException>(() => SshReconnectRetry.RunAsync(_ =>
+        await Assert.ThrowsAsync<TimeoutException>(() => SshReconnectRetry.RunAsync(_ =>
         {
             calls++;
             throw new TimeoutException();
@@ -39,10 +39,10 @@ public sealed class SshReconnectRetryTests
     }
 
     [Test]
-    public void CredentialFailureIsNotRetried()
+    public async Task CredentialFailureIsNotRetried()
     {
         var calls = 0;
-        Assert.ThrowsAsync<CryptographicException>(() => SshReconnectRetry.RunAsync(_ =>
+        await Assert.ThrowsAsync<CryptographicException>(() => SshReconnectRetry.RunAsync(_ =>
         {
             calls++;
             throw new CryptographicException();
@@ -51,11 +51,11 @@ public sealed class SshReconnectRetryTests
     }
 
     [Test]
-    public void ClosingDuringBackoffPreventsAnotherAttempt()
+    public async Task ClosingDuringBackoffPreventsAnotherAttempt()
     {
         using var cancellation = new CancellationTokenSource();
         var calls = 0;
-        Assert.CatchAsync<OperationCanceledException>(() => SshReconnectRetry.RunAsync(_ =>
+        await Assert.CatchAsync<OperationCanceledException>(() => SshReconnectRetry.RunAsync(_ =>
         {
             calls++;
             throw new TimeoutException();

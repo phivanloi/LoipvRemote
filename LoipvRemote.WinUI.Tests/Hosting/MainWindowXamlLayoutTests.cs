@@ -318,7 +318,7 @@ public sealed class MainWindowXamlLayoutTests
         string method = code[methodStart..methodEnd];
         int loadingVisible = method.IndexOf("SessionLoadingContent.Visibility = Visibility.Visible;", StringComparison.Ordinal);
         int rdpYield = method.IndexOf("if (sessionTab.Connection.Protocol == ProtocolKind.Rdp)\n                await Task.Yield();", StringComparison.Ordinal);
-        int connect = method.IndexOf("await _sessionWorkspace.ConnectAsync(sessionTab, _embeddedSessionSurface);", StringComparison.Ordinal);
+        int connect = method.IndexOf("await _sessionWorkspace.ConnectAsync(sessionTab, _embeddedSessionSurface, cancellationToken);", StringComparison.Ordinal);
 
         Assert.Multiple(() =>
         {

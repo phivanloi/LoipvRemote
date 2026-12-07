@@ -540,7 +540,7 @@ public sealed class ProtocolFactoryTests
             new FailingPuttyEndpointProbe());
 
         Assert.That(await session.InitializeAsync(), Is.True);
-        Assert.ThrowsAsync<SocketException>(async () => await session.ConnectAsync());
+        await Assert.ThrowsAsync<SocketException>(async () => await session.ConnectAsync());
         Assert.That(process.StartOptions, Is.Null);
     }
 

@@ -19,7 +19,7 @@
     <UpgradeCode Condition="'$(Platform)' != 'arm64'">6ACDB9DC-74CC-42C4-85F7-0D0288F894DD</UpgradeCode>
     <ApplicationProject>$(MSBuildThisFileDirectory)..\..\LoipvRemote.WinUI\LoipvRemote.WinUI.csproj</ApplicationProject>
     <ApplicationPublishDir>$(MSBuildProjectDirectory)\obj\$(Platform)\$(Configuration)\payload\</ApplicationPublishDir>
-    <ApplicationTargetFramework>net10.0-windows10.0.26100.0</ApplicationTargetFramework>
+    <ApplicationTargetFramework>net11.0-windows10.0.26100.0</ApplicationTargetFramework>
     <!-- WinUI builds the application PRI next to the RID output, but the
          unpackaged Publish target does not include it. The PRI is required
          before App.InitializeComponent can load any XAML. -->

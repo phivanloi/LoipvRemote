@@ -25,15 +25,15 @@ function Get-Sha256Hex {
     }
 }
 
-$version = '7.6.7'
+$version = '7.7.0'
 $assets = @{
     x64 = @{
         FileName = "PowerShell-$version-win-x64.zip"
-        Sha256 = 'd2f952ebdbf24386cb8923553aa58e41a846db35a6155ea04c58142a4b16dbb7'
+        Sha256 = '7c74e03b20a75b59715847439d046a6214b1863ee79b187872980f139bb4a05f'
     }
     arm64 = @{
         FileName = "PowerShell-$version-win-arm64.zip"
-        Sha256 = '119bd9221254ef3637523cb1990797618f5fd68848b57de40f12b561d743149e'
+        Sha256 = '5dc7440cd98f0ba786a44d7db9205df5058474fd4db143caf7171e8375f34f75'
     }
 }
 

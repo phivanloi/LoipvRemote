@@ -106,7 +106,7 @@ public sealed class DpapiLocalCredentialStoreTests
             await store.SaveAsync(credential, "original-test-secret");
             using (FileStream locked = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
-                Assert.ThrowsAsync(Is.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>(), () => delete
+                await Assert.ThrowsAsync(Is.InstanceOf<IOException>().Or.InstanceOf<UnauthorizedAccessException>(), () => delete
                     ? store.DeleteAsync(credential.Id)
                     : store.SaveAsync(credential with { Name = "Changed" }, "changed-test-secret"));
             }

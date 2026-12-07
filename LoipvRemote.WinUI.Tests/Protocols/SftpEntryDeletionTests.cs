@@ -44,19 +44,19 @@ public sealed class SftpEntryDeletionTests
     [TestCase("/parent")]
     [TestCase("/parent/..")]
     [TestCase("/elsewhere/folder")]
-    public void RejectsPathsOutsideTheCurrentListing(string path)
+    public async Task RejectsPathsOutsideTheCurrentListing(string path)
     {
         var client = Substitute.For<ISftpClient>();
         client.WorkingDirectory.Returns("/parent");
 
-        Assert.ThrowsAsync<IOException>(() =>
+        await Assert.ThrowsAsync<IOException>(() =>
             SftpEntryDeletion.DeleteAsync(client, path, isDirectory: true, CancellationToken.None));
 
         _ = client.DidNotReceiveWithAnyArgs().ListDirectoryAsync(default!, default);
     }
 
     [Test]
-    public void RejectsChildrenReturnedFromOutsideTheSelectedTree()
+    public async Task RejectsChildrenReturnedFromOutsideTheSelectedTree()
     {
         var client = Substitute.For<ISftpClient>();
         client.WorkingDirectory.Returns("/parent");
@@ -65,7 +65,7 @@ public sealed class SftpEntryDeletionTests
         client.ListDirectoryAsync("/parent", default).Returns(List(root));
         client.ListDirectoryAsync("/parent/tree", default).Returns(List(outside));
 
-        Assert.ThrowsAsync<IOException>(() =>
+        await Assert.ThrowsAsync<IOException>(() =>
             SftpEntryDeletion.DeleteAsync(client, root.FullName, isDirectory: true, CancellationToken.None));
 
         _ = outside.DidNotReceive().DeleteAsync();

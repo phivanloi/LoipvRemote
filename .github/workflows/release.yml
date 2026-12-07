@@ -23,12 +23,12 @@ jobs:
 
     steps:
       - name: Checkout tag
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Set up .NET SDK
-        uses: actions/setup-dotnet@v5
+        uses: actions/setup-dotnet@v6.1.0
         with:
-          dotnet-version: "10.0.402"
+          global-json-file: global.json
 
       - name: Restore solution dependencies
         run: dotnet restore LoipvRemote.slnx -p:Platform=${{ matrix.platform }}
@@ -47,7 +47,7 @@ jobs:
           Compress-Archive -Path (Join-Path $payload '*') -DestinationPath $portable -CompressionLevel Optimal -Force
 
       - name: Upload release artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: loipvremote-installer-${{ matrix.platform }}
           path: |
@@ -60,10 +60,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Checkout tag
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7.0.1
 
       - name: Download installer artifacts
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8.0.2
         with:
           pattern: loipvremote-installer-*
           path: release-assets

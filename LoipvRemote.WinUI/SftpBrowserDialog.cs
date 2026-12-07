@@ -385,49 +385,74 @@ internal sealed class SftpBrowserDialog(Window owner, SshFileTransferSessionFact
 
         async Task DeleteLocalAsync(LocalFileTransferEntry selected)
         {
-            if (!await ConfirmAsync(
-                    alertOverlay,
-                    $"Delete {selected.Name}?",
-                    selected.IsDirectory ? "Only an empty folder can be deleted." : "This file will be permanently deleted."))
-                return;
-
-            try
-            {
-                if (selected.IsDirectory)
-                    Directory.Delete(selected.FullPath, recursive: false);
-                else
-                    File.Delete(selected.FullPath);
-                RefreshLocal($"Deleted {selected.Name}");
-            }
-            catch (Exception exception)
-            {
-                SetBusy(false, $"Delete failed: {exception.Message}");
-            }
-        }
-
-        async Task DeleteRemoteAsync(SshFileTransferEntry selected)
-        {
-            if (!await ConfirmAsync(
-                    alertOverlay,
-                    $"Delete {selected.Name}?",
-                    selected.IsDirectory ? "Only an empty folder can be deleted." : "This file will be permanently deleted."))
+            if (!await ConfirmDeletionAsync("local", selected.FullPath, selected.IsDirectory))
                 return;
 
             try
             {
                 SetBusy(true, $"Deleting {selected.Name}...");
+                await Task.Run(() =>
+                {
+                    if (selected.IsDirectory)
+                        Directory.Delete(selected.FullPath, recursive: true);
+                    else
+                        File.Delete(selected.FullPath);
+                }, cancellation.Token);
+                if (cancellation.IsCancellationRequested)
+                    return;
+                RefreshLocal($"Deleted {selected.Name}");
+            }
+            catch (Exception exception)
+            {
+                if (!cancellation.IsCancellationRequested)
+                    RefreshLocal(DeleteFailureMessage(exception, selected.IsDirectory));
+            }
+        }
+
+        async Task DeleteRemoteAsync(SshFileTransferEntry selected)
+        {
+            if (!await ConfirmDeletionAsync("remote", selected.FullPath, selected.IsDirectory))
+                return;
+
+            SetBusy(true, $"Deleting {selected.Name}...");
+            var message = $"Deleted {selected.Name}";
+            try
+            {
                 if (selected.IsDirectory)
                     await session.DeleteDirectoryAsync(selected.FullPath, cancellation.Token);
                 else
                     await session.DeleteFileAsync(selected.FullPath, cancellation.Token);
-                IReadOnlyList<SshFileTransferEntry> entries = await session.RefreshAsync(cancellation.Token);
-                ShowRemoteEntries(entries, $"Deleted {selected.Name}");
             }
             catch (Exception exception)
             {
-                SetBusy(false, $"Delete failed: {exception.Message}");
+                message = DeleteFailureMessage(exception, selected.IsDirectory);
+            }
+
+            if (cancellation.IsCancellationRequested)
+                return;
+
+            try
+            {
+                IReadOnlyList<SshFileTransferEntry> entries = await session.RefreshAsync(cancellation.Token);
+                if (!cancellation.IsCancellationRequested)
+                    ShowRemoteEntries(entries, message);
+            }
+            catch (Exception exception)
+            {
+                if (!cancellation.IsCancellationRequested)
+                    SetBusy(false, $"{message} · Refresh failed: {exception.Message}");
             }
         }
+
+        Task<bool> ConfirmDeletionAsync(string side, string path, bool isDirectory) => ConfirmAsync(
+            alertOverlay,
+            $"Delete {side} {(isDirectory ? "folder" : "file")} permanently?",
+            isDirectory ? $"{path}\n\nAll files and subfolders inside will also be deleted." : path,
+            cancellation.Token);
+
+        static string DeleteFailureMessage(Exception exception, bool isDirectory) => isDirectory
+            ? $"Delete failed. Some contents may already be deleted. {exception.Message}"
+            : $"Delete failed: {exception.Message}";
 
         MenuFlyoutItem CreateMenuItem(string text, Symbol symbol, RoutedEventHandler handler)
         {
@@ -834,11 +859,12 @@ internal sealed class SftpBrowserDialog(Window owner, SshFileTransferSessionFact
         return await completion.Task;
     }
 
-    private static async Task<bool> ConfirmAsync(Grid alertOverlay, string title, string message)
+    private static async Task<bool> ConfirmAsync(
+        Grid alertOverlay, string title, string message, CancellationToken cancellationToken)
     {
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var delete = new Button { Content = "Delete" };
-        var cancel = new Button { Content = "Cancel" };
+        var delete = CreateAction("Delete", Symbol.Delete);
+        var cancel = CreateAction("Cancel", Symbol.Cancel);
         var actions = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -847,7 +873,7 @@ internal sealed class SftpBrowserDialog(Window owner, SshFileTransferSessionFact
         };
         actions.Children.Add(cancel);
         actions.Children.Add(delete);
-        var panel = new StackPanel { Spacing = 10, MinWidth = 320 };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 320, TabFocusNavigation = KeyboardNavigationMode.Cycle };
         panel.Children.Add(new TextBlock
         {
             Text = title,
@@ -858,19 +884,34 @@ internal sealed class SftpBrowserDialog(Window owner, SshFileTransferSessionFact
         panel.Children.Add(actions);
 
         Border card = CreateCenteredAlertCard(panel);
-        delete.Click += (_, _) =>
+        delete.Click += (_, _) => completion.TrySetResult(true);
+        cancel.Click += (_, _) => completion.TrySetResult(false);
+        panel.KeyDown += (_, args) =>
         {
-            if (completion.TrySetResult(true))
-                HideCenteredAlert(alertOverlay);
-        };
-        cancel.Click += (_, _) =>
-        {
-            if (completion.TrySetResult(false))
-                HideCenteredAlert(alertOverlay);
+            if (args.Key == VirtualKey.Escape)
+            {
+                args.Handled = true;
+                completion.TrySetResult(false);
+            }
         };
         ShowCenteredAlert(alertOverlay, card);
         cancel.Focus(FocusState.Programmatic);
-        return await completion.Task;
+        using var closed = cancellationToken.Register(() => completion.TrySetResult(false));
+        var confirmed = await completion.Task;
+        HideCenteredAlert(alertOverlay);
+        return confirmed && !cancellationToken.IsCancellationRequested;
+
+        static Button CreateAction(string label, Symbol symbol)
+        {
+            var icon = new SymbolIcon(symbol);
+            AutomationProperties.SetAccessibilityView(icon, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+            content.Children.Add(icon);
+            content.Children.Add(new TextBlock { Text = label });
+            var button = new Button { Content = content };
+            AutomationProperties.SetName(button, label);
+            return button;
+        }
     }
 
     private static bool IsValidEntryName(string name) =>

@@ -11,6 +11,7 @@ public static partial class SshWorkingDirectorySessionLogParser
 {
     private const int MaximumTailBytes = 64 * 1024;
 
+    /// <summary>Đọc thư mục từ prompt mới nhất, kể cả dòng prompt có lệnh đã nhập.</summary>
     public static string? Parse(string? sessionOutput, string? fallbackUsername = null)
     {
         if (string.IsNullOrWhiteSpace(sessionOutput))
@@ -132,10 +133,10 @@ public static partial class SshWorkingDirectorySessionLogParser
         }
     }
 
-    [GeneratedRegex(@"(?:^|\s)(?<user>[A-Za-z0-9._-]+)@(?<host>[^:\s\[\]]+):(?<path>~(?:/[^\r\n#$]*)?|/[^\r\n#$]*?)[#$]\s*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?<user>[A-Za-z0-9._-]+)@(?<host>[^:\s\[\]]+):(?<path>~(?:/[^\r\n#$]*)?|/[^\r\n#$]*?)[#$](?:[ \t].*)?$", RegexOptions.CultureInvariant)]
     private static partial Regex StandardPrompt();
 
-    [GeneratedRegex(@"(?:^|\s)\[(?<user>[A-Za-z0-9._-]+)@(?<host>[^\s\]]+)\s+(?<path>~(?:/[^\r\n\]#$]*)?|/[^\r\n\]#$]*?)\][#$]\s*$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^\[(?<user>[A-Za-z0-9._-]+)@(?<host>[^\s\]]+)\s+(?<path>~(?:/[^\r\n\]#$]*)?|/[^\r\n\]#$]*?)\][#$](?:[ \t].*)?$", RegexOptions.CultureInvariant)]
     private static partial Regex BracketPrompt();
 }
 

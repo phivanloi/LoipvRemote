@@ -25,6 +25,7 @@ public sealed class PuttyProtocolSession : IProtocolSession, IEmbeddedWindow, IE
     private nint _attachedWindowHandle;
     private bool _windowShown;
     private bool _focusActivated;
+    private string? _lastKnownWorkingDirectory;
     private PuttyDpiSettingsSession? _dpiSettingsSession;
     private bool _disposed;
 
@@ -108,11 +109,17 @@ public sealed class PuttyProtocolSession : IProtocolSession, IEmbeddedWindow, IE
                 : embeddedTitle;
         }
     }
-    public string? CurrentWorkingDirectory =>
-        SshWorkingDirectoryTitleParser.ParseAbsolute(WindowTitle, _options.LaunchOptions.Username) ??
-        SshWorkingDirectorySessionLogParser.ParseFile(
-            _options.LaunchOptions.SessionLogPath,
-            _options.LaunchOptions.Username);
+    /// <inheritdoc />
+    public string? CurrentWorkingDirectory
+    {
+        get
+        {
+            var workingDirectory = SshWorkingDirectoryTitleParser.ParseAbsolute(WindowTitle, _options.LaunchOptions.Username) ??
+                SshWorkingDirectorySessionLogParser.ParseFile(_options.LaunchOptions.SessionLogPath, _options.LaunchOptions.Username);
+            // Khi lệnh in liên tục, prompt cũ có thể nằm ngoài phần cuối log đang đọc.
+            return _lastKnownWorkingDirectory = workingDirectory ?? _lastKnownWorkingDirectory;
+        }
+    }
 
     public void SetHostWindowHandle(IntPtr parentWindowHandle)
     {
@@ -143,6 +150,8 @@ public sealed class PuttyProtocolSession : IProtocolSession, IEmbeddedWindow, IE
     {
         if (State != ProtocolSessionState.Initialized)
             return false;
+
+        _lastKnownWorkingDirectory = null;
 
         PuttyLaunchOptions launchOptions = _options.LaunchOptions;
         if (OperatingSystem.IsWindows())
@@ -468,6 +477,7 @@ public sealed class PuttyProtocolSession : IProtocolSession, IEmbeddedWindow, IE
         _attachedWindowHandle = IntPtr.Zero;
         _windowShown = false;
         _focusActivated = false;
+        _lastKnownWorkingDirectory = null;
         _dpiSettingsSession?.Dispose();
         _dpiSettingsSession = null;
         SshWorkingDirectorySessionLog.DeleteIfOwned(_options.LaunchOptions.SessionLogPath);

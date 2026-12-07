@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using LoipvRemote.Domain.Connections;
 using Renci.SshNet;
+using Renci.SshNet.Sftp;
 
 namespace LoipvRemote.Protocols.Putty;
 
@@ -132,6 +133,8 @@ public interface ISshFileTransferSession : IAsyncDisposable
     Task CreateDirectoryAsync(string remotePath, CancellationToken cancellationToken = default);
     Task RenameAsync(string oldRemotePath, string newRemotePath, CancellationToken cancellationToken = default);
     Task DeleteFileAsync(string remotePath, CancellationToken cancellationToken = default);
+
+    /// <summary>Xóa thư mục đã chọn và mọi mục bên trong mà không đi theo liên kết tượng trưng.</summary>
     Task DeleteDirectoryAsync(string remotePath, CancellationToken cancellationToken = default);
     Task UploadFileAsync(
         string localPath,
@@ -260,7 +263,7 @@ internal sealed class SshNetFileTransferSession : ISshFileTransferSession
     {
         SftpClient client = GetConnectedClient();
         var entries = new List<SshFileTransferEntry>();
-        await foreach (Renci.SshNet.Sftp.ISftpFile file in client.ListDirectoryAsync(client.WorkingDirectory, cancellationToken))
+        await foreach (ISftpFile file in client.ListDirectoryAsync(client.WorkingDirectory, cancellationToken))
         {
             if (file.Name is "." or "..")
                 continue;
@@ -286,10 +289,11 @@ internal sealed class SshNetFileTransferSession : ISshFileTransferSession
         GetConnectedClient().RenameFileAsync(oldRemotePath, newRemotePath, cancellationToken);
 
     public Task DeleteFileAsync(string remotePath, CancellationToken cancellationToken = default) =>
-        GetConnectedClient().DeleteFileAsync(remotePath, cancellationToken);
+        SftpEntryDeletion.DeleteAsync(GetConnectedClient(), remotePath, isDirectory: false, cancellationToken);
 
+    /// <inheritdoc />
     public Task DeleteDirectoryAsync(string remotePath, CancellationToken cancellationToken = default) =>
-        GetConnectedClient().DeleteDirectoryAsync(remotePath, cancellationToken);
+        SftpEntryDeletion.DeleteAsync(GetConnectedClient(), remotePath, isDirectory: true, cancellationToken);
 
     public async Task UploadFileAsync(
         string localPath,

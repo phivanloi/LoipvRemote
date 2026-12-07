@@ -328,6 +328,34 @@ public sealed class ProtocolFactoryTests
     }
 
     [Test]
+    public void PuttySessionRetainsTheLastDirectoryWhileACommandKeepsPrinting()
+    {
+        using var log = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite,
+            FileShare.ReadWrite | FileShare.Delete, 4096, FileOptions.DeleteOnClose);
+        using var writer = new StreamWriter(log, leaveOpen: true) { AutoFlush = true };
+        using var session = new PuttyProtocolSession(
+            new RecordingPuttyProcessHost(windowTitle: "server.example - PuTTY"),
+            Substitute.For<IEmbeddedWindowOperations>(),
+            new PuttyConnectionOptions("putty.exe", new PuttyLaunchOptions
+            {
+                Hostname = "server.example",
+                Port = 22,
+                SessionLogPath = log.Name,
+                Username = "root"
+            }),
+            new NoopPuttyEndpointProbe());
+
+        writer.WriteLine("root@server:/srv/services# docker stats");
+        Assert.That(session.CurrentWorkingDirectory, Is.EqualTo("/srv/services"));
+
+        writer.WriteLine(new string('x', 70 * 1024));
+        Assert.That(session.CurrentWorkingDirectory, Is.EqualTo("/srv/services"));
+
+        writer.WriteLine("root@server:/tmp#");
+        Assert.That(session.CurrentWorkingDirectory, Is.EqualTo("/tmp"));
+    }
+
+    [Test]
     public async Task PuttySessionReadsTheRemoteTitleFromTheReparentedWindowHandle()
     {
         var process = new RecordingPuttyProcessHost(windowHandle: (IntPtr)42, windowTitle: string.Empty);

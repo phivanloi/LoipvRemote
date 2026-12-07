@@ -2726,7 +2726,7 @@ public sealed partial class MainWindow : Window, IDisposable
             SshWorkingDirectoryButton,
             workingDirectory is null
                 ? "Open SFTP in the SSH home directory. The shell has not reported its current directory."
-                : $"Open SFTP at {workingDirectory}");
+                : $"Open SFTP at the last detected SSH directory: {workingDirectory}");
     }
 
     private async void SshWorkingDirectoryButton_Click(object sender, RoutedEventArgs args)

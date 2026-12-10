@@ -25,3 +25,8 @@ Chỉ phát hành khi người dùng yêu cầu rõ; push `main` không phải y
 ## Solution
 
 - Chỉ cập nhật `.slnx` khi thay đổi project hoặc solution item cần dùng ngoài project; không sao chép cây source/test hay thêm lại file project đã quản lý. Giữ nguyên project, build/platform mapping và source; bỏ folder rỗng, artifact benchmark/test, log, cache/generated/vendor. File gốc cần hiển thị đặt trong `/items/`; đối chiếu project trước/sau và build bằng toolchain hiện hữu.
+
+## Kiến trúc và phạm vi refactor
+
+- Viết code rõ ràng, theo mô-đun và tách bạch trách nhiệm. Tích hợp tính năng vào đúng phần của kiến trúc hiện có; không chắp vá chỉ để đáp ứng yêu cầu trước mắt.
+- Nếu không có cách tích hợp tự nhiên trong phạm vi yêu cầu và cần refactor rộng hơn để làm đúng, hãy dừng trước khi sửa. Nêu rõ phần cần refactor, lý do và phạm vi ảnh hưởng để người dùng quyết định.
